@@ -8,9 +8,8 @@
 3. Add Gaussian noise to test images at three levels.
 4. Rebuild each noisy image with PCA and with kernel PCA. The number of
    components, and for kernel PCA the kernel bandwidth, is picked per noise
-   level on separate validation images. The bandwidth matters: with the one
-   that suits clean images, a very noisy image is about equally far from every
-   training image, and its rebuild drifts to the average image.
+   level on separate validation images, because noisy images sit farther from
+   the training images than clean ones do.
 5. Score how close the rebuilt images are to the originals, and how well both
    classifiers recognise noisy against rebuilt images.
 

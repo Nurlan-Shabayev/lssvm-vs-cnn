@@ -1,0 +1,44 @@
+{
+  "m": 5000,
+  "n_test": 10000,
+  "sizes": [
+    {
+      "n": 60000,
+      "lssvm": {
+        "accuracy": 0.8787,
+        "ci": [
+          0.8724,
+          0.8852025
+        ],
+        "macro_f1": 0.8779315982882185,
+        "m": 5000,
+        "gamma": 100.0,
+        "sig2": 132.8219451904297,
+        "tune_seconds": 24.895610000006855,
+        "train_seconds": 198.11907989997417,
+        "selection_seconds": 156.06760449986905,
+        "predict_ms_per_1000": 128.78429000265896,
+        "size_mb": 15.88004
+      },
+      "cnn": {
+        "accuracy": 0.936,
+        "ci": [
+          0.9309,
+          0.9406025
+        ],
+        "macro_f1": 0.935815129726878,
+        "epochs": 15,
+        "best_epoch": 14,
+        "train_seconds": 61.45816080016084,
+        "predict_ms_per_1000": 22.67617001198232,
+        "size_mb": 1.872808,
+        "device": "cuda:0"
+      },
+      "mcnemar": {
+        "only_lssvm_right": 168,
+        "only_cnn_right": 741,
+        "p_value": 1.801808868944532e-86
+      }
+    }
+  ]
+}

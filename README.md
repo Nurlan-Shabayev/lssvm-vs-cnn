@@ -29,6 +29,7 @@ Test accuracy on the 10,000 official test images, with 95% bootstrap intervals. 
 
 - **The CNN wins at every size, and the gap grows with the data**: 3 points at 1,000 images, 7 points at 60,000. Every difference is significant (exact McNemar test, p < 0.001).
 - **The LS-SVM levels off.** From 5,000 to 60,000 images it gains only 2 points. With 2,000 prototypes on raw pixels, it cannot use the extra data the way the CNN's learned filters can.
+- **More prototypes help, but not enough.** With 5,000 prototypes instead of 2,000, the LS-SVM reaches 87.9% (87.2 to 88.5) at 60,000 images, 1.4 points more. It costs about 6 times the training time, over twice the prediction time and 2.5 times the size, and the CNN is still 5.7 points ahead.
 - **Fixed-size costs little accuracy.** At 5,000 images it is 0.6 points below the exact LS-SVM.
 - **It only pays off in time on large sets.** Up to 5,000 images the exact LS-SVM trains faster (1.1 s against 17 s, most of it spent choosing prototypes). At 60,000 images, where the exact model would need a 29 GB matrix, the fixed-size one trains in 34 s against 62 s for the CNN.
 - **The CNN is smaller and faster at prediction**: 1.9 MB against 6.4 MB, and 23 ms against 53 ms per 1,000 images.
@@ -37,15 +38,35 @@ Test accuracy on the 10,000 official test images, with 95% bootstrap intervals. 
 
 ![Confusion matrices](reports/figures/confusion_60000.png)
 
-| 60,000 images | Fixed-size LS-SVM | CNN |
-|---|---|---|
-| Training time | 34 s (+ 28 s tuning) | 62 s |
-| Prediction, per 1,000 images | 53 ms | 23 ms |
-| Model size | 6.4 MB | 1.9 MB |
+| 60,000 images | LS-SVM, 2,000 prototypes | LS-SVM, 5,000 prototypes | CNN |
+|---|---|---|---|
+| Test accuracy | 86.5% | 87.9% | **93.6%** |
+| Training time | 34 s (+ 28 s tuning) | 198 s (+ 25 s tuning) | 62 s |
+| Prediction, per 1,000 images | 53 ms | 129 ms | 23 ms |
+| Model size | 6.4 MB | 15.9 MB | 1.9 MB |
 
 ### Part 3: rebuilding noisy images
 
-_Results to come._
+Gaussian noise is added to 1,000 test images at three levels (standard deviation 0.25, 0.5 and 0.75, with pixels from 0 to 1). Each noisy image is then rebuilt with PCA or kernel PCA, fitted on 2,000 other clean training images. Both classifiers were trained on 20,000 clean images only.
+
+![Noisy images and their rebuilds](reports/figures/denoise_examples.png)
+
+Test accuracy (clean images: LS-SVM 86.1%, CNN 92.6%):
+
+| Noise | LS-SVM, noisy | LS-SVM, PCA | LS-SVM, kernel PCA | CNN, noisy | CNN, PCA | CNN, kernel PCA |
+|---|---|---|---|---|---|---|
+| 0.25 | 81.1% | 83.2% | **83.8%** | 27.6% | 65.6% | 73.9% |
+| 0.5 | 42.9% | 62.9% | **64.6%** | 13.5% | 30.0% | 40.1% |
+| 0.75 | 17.7% | 35.6% | **36.3%** | 12.0% | 17.8% | 21.1% |
+
+![Accuracy on noisy and rebuilt images](reports/figures/denoise_accuracy.png)
+
+- **The CNN breaks under noise.** It wins on clean images, but light noise takes it from 92.6% to 27.6%. The LS-SVM loses only 5 points. The CNN only ever saw clean images, and its filters seem to respond to the noise as if it were texture.
+- **Rebuilding helps both models.** Kernel PCA gives the rebuild closest to the original at every noise level (mean squared error 0.014, 0.032 and 0.052, against 0.017, 0.037 and 0.054 for PCA and 0.038, 0.118 and 0.187 for the noisy images) and the best accuracy in every case.
+- **Kernel PCA matters most for the CNN.** Over plain PCA it adds 8 points at noise 0.25 and 10 at 0.5. For the LS-SVM it adds under 2 points, which is within the noise of 1,000 test images (about ±3 points).
+- **Even after rebuilding, the LS-SVM is ahead on noisy images**: 83.8% against 73.9% at noise 0.25.
+- **Heavy noise is too much for both.** At 0.75, many rebuilds turn into a generic top shape, and neither model gets far above 36%.
+- **Kernel width.** It was chosen on validation images, and the width that suits clean images won at every noise level.
 
 ### Part 1: small tabular data
 
@@ -66,7 +87,7 @@ Test accuracy (AUC in brackets), 70/30 split.
 
 ![Tuning heatmaps, breast cancer](reports/figures/heatmap_breast.png)
 
-Full numbers: [`reports/compare.md`](reports/compare.md), [`reports/denoise.md`](reports/denoise.md), [`reports/small.md`](reports/small.md).
+Full numbers: [`reports/compare.md`](reports/compare.md), [`reports/compare_m5000.md`](reports/compare_m5000.md), [`reports/denoise.md`](reports/denoise.md), [`reports/small.md`](reports/small.md).
 
 ## How it works
 
@@ -162,6 +183,7 @@ The tabular sets are split 70/30 with a fixed seed and standardised on the train
 - The LS-SVM works on raw pixels. Features like HOG, or a CNN's own features, would help it a lot, but then it would no longer be a comparison of the two approaches as they are.
 - One run per setting. The CNN's result changes a little with the seed, and the intervals only cover the test set, not training.
 - The tuning grid for the image part is small (3 values of γ and 3 of σ²) to keep the run under half an hour.
+- In Part 3 both classifiers were trained on clean images only. Training the CNN on noisy images too would likely make it much more robust. Part 3 also uses 1,000 test images, so small differences there are within noise.
 - The tabular test sets are small (171 and 231 patients), so their differences are within a few patients.
 
 ## License
