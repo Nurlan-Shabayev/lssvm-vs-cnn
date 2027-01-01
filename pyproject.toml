@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lssvm-vs-cnn"
 version = "0.1.0"
-description = "Least-squares SVMs written from scratch, compared with a CNN on Fashion-MNIST"
+description = "Least-squares SVMs implemented in NumPy, compared with a CNN on Fashion-MNIST"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

@@ -2,15 +2,15 @@
 
 [![CI](https://github.com/Nurlan-Shabayev/lssvm-vs-cnn/actions/workflows/ci.yml/badge.svg)](https://github.com/Nurlan-Shabayev/lssvm-vs-cnn/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![NumPy](https://img.shields.io/badge/NumPy-from%20scratch-013243?logo=numpy&logoColor=white)](https://numpy.org/)
+[![NumPy](https://img.shields.io/badge/NumPy-no%20SVM%20library-013243?logo=numpy&logoColor=white)](https://numpy.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Least-squares support vector machines written from scratch in NumPy, then put against a small convolutional network on Fashion-MNIST. The question is a practical one: when is a kernel method enough, and what does a deep network buy you in accuracy, training time and model size?
+Least-squares support vector machines implemented in NumPy and SciPy, with no SVM library, then put against a small convolutional network on Fashion-MNIST. The question is a practical one: when is a kernel method enough, and what does a deep network buy you in accuracy, training time and model size?
 
 - **Part 1, small tabular data.** LS-SVM with linear, polynomial and RBF kernels on breast cancer and diabetes data. It compares three ways to estimate the error when tuning (random split, 10-fold cross-validation, exact leave-one-out) and two ways to search (grid, simplex).
 - **Part 2, images.** A fixed-size LS-SVM, which scales to 60,000 images, against a CNN, trained on 1,000 to 60,000 images.
-- **Part 3, noisy images.** Kernel PCA written from scratch rebuilds noisy clothing images, against plain PCA. Then both classifiers try to recognise the noisy and the rebuilt images.
+- **Part 3, noisy images.** Kernel PCA, also implemented in NumPy, rebuilds noisy clothing images, against plain PCA. Then both classifiers try to recognise the noisy and the rebuilt images.
 
 ## Results
 
@@ -80,7 +80,7 @@ Test accuracy (AUC in brackets), 70/30 split.
 | scikit-learn SVC, RBF | 0.959 (0.996) | 0.740 (0.835) |
 | Logistic regression | **0.982** (0.997) | 0.745 (0.838) |
 
-- **The from-scratch LS-SVM matches scikit-learn's SVM** within one test patient on both datasets.
+- **This LS-SVM matches scikit-learn's SVM** within one test patient on both datasets.
 - **Kernels barely matter here.** On diabetes every model lands near 74%, so a linear model is enough. On breast cancer, logistic regression is best. The test sets are small, so a one or two point gap is two or three patients.
 - **Exact leave-one-out is the cheapest honest estimate.** Over the same 99 settings it took 0.9 s on breast cancer and 2.1 s on diabetes, against 4.9 s and 10.5 s for 10-fold CV, and chose the same or a better setting.
 - **Simplex needs about a third of the fits.** It tried 28 and 31 settings against 99 for the grid, and reached a lower CV error on both datasets.
@@ -127,7 +127,7 @@ After training, the projection and weights are folded into one matrix, so the mo
 | The full kernel matrix does not fit in memory | Fixed-size LS-SVM: entropy-chosen prototypes, Nyström features, batched solve |
 | Comparing models on different data is unfair | Same images, same split and same test set for both models |
 | A small gap can be noise | Bootstrap intervals and exact McNemar tests |
-| "From scratch" code can be quietly wrong | Tests against the equations, against refitting, and against the exact model |
+| Hand-written solvers can be quietly wrong | Tests against the equations, against refitting, and against the exact model |
 
 ## Quick start
 

@@ -1,1 +1,1 @@
-"""Least-squares SVMs from scratch, and a comparison with a CNN."""
+"""Least-squares SVMs in NumPy, and a comparison with a CNN."""

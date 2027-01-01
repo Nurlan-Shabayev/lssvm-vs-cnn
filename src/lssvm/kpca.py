@@ -1,4 +1,4 @@
-"""Kernel PCA and image reconstruction ("pre-images"), written from scratch.
+"""Kernel PCA and image reconstruction ("pre-images"), implemented with NumPy.
 
 Kernel PCA finds the main directions of variation in the RBF feature space.
 Keeping only the first q directions and mapping back removes what does not fit

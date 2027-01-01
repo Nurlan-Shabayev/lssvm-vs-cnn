@@ -1,4 +1,4 @@
-"""Least-squares SVM classifier, written from scratch with NumPy and SciPy.
+"""Least-squares SVM classifier, implemented with NumPy and SciPy.
 
 Training solves one linear system instead of a quadratic program:
 
