@@ -1,0 +1,99 @@
+# LS-SVM vs CNN
+
+[![CI](https://github.com/Nurlan-Shabayev/lssvm-vs-cnn/actions/workflows/ci.yml/badge.svg)](https://github.com/Nurlan-Shabayev/lssvm-vs-cnn/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![NumPy](https://img.shields.io/badge/NumPy-from%20scratch-013243?logo=numpy&logoColor=white)](https://numpy.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+Least-squares support vector machines written from scratch in NumPy, then put against a small convolutional network on Fashion-MNIST. The question is a practical one: when is a kernel method enough, and what does a deep network buy you in accuracy, training time and model size?
+
+- **Part 1, small tabular data.** LS-SVM with linear, polynomial and RBF kernels on breast cancer and diabetes data. It compares three ways to estimate the error when tuning (random split, 10-fold cross-validation, exact leave-one-out) and two ways to search (grid, simplex).
+- **Part 2, images.** A fixed-size LS-SVM, which scales to 60,000 images, against a CNN, trained on 1,000 to 60,000 images.
+
+<!-- RESULTS: filled in from reports/small.md and reports/compare.md after the first full run -->
+
+## How it works
+
+**LS-SVM.** An SVM that solves one linear system instead of a quadratic program:
+
+```
+[ 0   1ᵀ        ] [b]   [0]
+[ 1   K + I/γ   ] [α] = [y]
+```
+
+K is the kernel matrix and γ the regularisation. `lssvm.model.LSSVM` factorises `K + I/γ` once with Cholesky and solves for all classes at once (one-vs-rest). The tests check the answer against the equations and against refitting.
+
+**Leave-one-out for free.** For LS-SVM, the residual of point i when it is left out is `αᵢ / [H⁻¹]ᵢᵢ`, with H the matrix above. So exact leave-one-out costs one inverse instead of n refits. The tests compare it with 40 refits and get the same numbers.
+
+**Tuning.** `lssvm.tuning` estimates the error by random split, k-fold or leave-one-out, and searches a log-spaced grid or runs Nelder-Mead simplex on log γ and log σ². The heatmaps show the error surface each estimate sees.
+
+**Fixed-size LS-SVM.** The full kernel matrix for 60,000 images would take 29 GB. `lssvm.fixed_size` instead:
+1. picks M prototype images (2,000 by default) that maximise the quadratic Rényi entropy of their kernel matrix, so they cover the data well. Each swap only changes one row of the matrix, so a step costs O(M·d).
+2. builds the Nyström feature map φ(x) = Λ^-½ Uᵀ k(x, prototypes).
+3. solves the same regularised least squares in that M-dimensional space, in batches, in O(n·M²) time. With M = n it gives exactly the full LS-SVM, which the tests check.
+
+After training, the projection and weights are folded into one matrix, so the model that predicts is just 2,000 prototype images plus a 2,000 × 10 weight matrix.
+
+**CNN.** Two convolution blocks (32 and 64 channels) and a 128-unit layer, about 0.4 M parameters, trained with AdamW and a one-cycle schedule. It uses the GPU when there is one.
+
+**A fair comparison.** For each training size, both models see exactly the same images: 90% to fit and 10% to choose settings (γ and σ² for the LS-SVM, the best epoch for the CNN). Both are scored on the official 10,000 test images, with 95% bootstrap intervals and an exact McNemar test on the same test images. Up to 5,000 images the exact LS-SVM runs too, to show what the fixed-size version gives up. A second fixed-size run with random prototypes shows what the entropy selection adds.
+
+## Design choices
+
+| Problem | What the repo does |
+|---|---|
+| A quadratic program is slow to solve | LS-SVM: one symmetric linear system, one Cholesky for all classes |
+| Cross-validation means many refits | Exact leave-one-out from one matrix inverse |
+| Grid search wastes fits | Nelder-Mead simplex on the log parameters, compared with the grid |
+| The full kernel matrix does not fit in memory | Fixed-size LS-SVM: entropy-chosen prototypes, Nyström features, batched solve |
+| Comparing models on different data is unfair | Same images, same split and same test set for both models |
+| A small gap can be noise | Bootstrap intervals and exact McNemar tests |
+| "From scratch" code can be quietly wrong | Tests against the equations, against refitting, and against the exact model |
+
+## Quick start
+
+```bash
+pip install -e ".[dev]"            # PyTorch too: pip install torch (with CUDA if you have a GPU)
+
+python -m lssvm.small              # Part 1, about a minute
+python -m lssvm.compare            # Part 2, downloads Fashion-MNIST (about 30 MB) the first time
+python -m lssvm.compare --sizes 1000 5000    # a quicker Part 2
+```
+
+Reports go to `reports/` and figures to `reports/figures/`. Tests run offline on small fake data: `pytest -q`.
+
+## Project layout
+
+```
+src/lssvm/
+  kernels.py     RBF, polynomial and linear kernels
+  model.py       LS-SVM classifier, one-vs-rest, exact fast leave-one-out
+  tuning.py      split, k-fold and LOO error; grid and simplex search
+  fixed_size.py  Rényi entropy prototypes, Nyström map, batched primal solve
+  cnn.py         small PyTorch CNN, training and prediction
+  data.py        breast cancer, Pima diabetes, Fashion-MNIST
+  small.py       Part 1 experiments
+  compare.py     Part 2 experiments
+tests/           unit tests and end-to-end runs on fake data
+```
+
+## Data
+
+- **Breast cancer** (Wisconsin diagnostic, 569 patients, 30 features), built into scikit-learn.
+- **Pima Indians diabetes** (768 patients, 8 features), from OpenML.
+- **Fashion-MNIST** (70,000 28×28 clothing images, 10 classes), from OpenML. The first 60,000 are the official training set and the last 10,000 the test set.
+
+The tabular sets are split 70/30 with a fixed seed and standardised on the training part.
+
+## References
+
+- J. A. K. Suykens and J. Vandewalle, Least squares support vector machine classifiers, *Neural Processing Letters*, 1999.
+- J. A. K. Suykens, T. Van Gestel, J. De Brabanter, B. De Moor and J. Vandewalle, *Least Squares Support Vector Machines*, World Scientific, 2002 (fixed-size LS-SVM and entropy-based prototype selection).
+- C. K. I. Williams and M. Seeger, Using the Nyström method to speed up kernel machines, *NeurIPS*, 2001.
+- G. C. Cawley and N. L. C. Talbot, Fast exact leave-one-out cross-validation of sparse least-squares support vector machines, *Neural Networks*, 2004.
+- H. Xiao, K. Rasul and R. Vollgraf, Fashion-MNIST: a novel image dataset for benchmarking machine learning algorithms, 2017.
+
+## License
+
+MIT.
