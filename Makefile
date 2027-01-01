@@ -1,4 +1,4 @@
-.PHONY: install small compare quick test lint all
+.PHONY: install small compare quick denoise m5000 test lint all
 
 install:
 	pip install -e ".[dev]"
@@ -12,7 +12,13 @@ compare:
 quick:
 	python -m lssvm.compare --sizes 1000 5000
 
-all: small compare
+denoise:
+	python -m lssvm.denoise
+
+m5000:
+	python -m lssvm.compare --sizes 60000 --m 5000 --tag m5000 --no-ablation
+
+all: small compare denoise
 
 test:
 	pytest -q

@@ -159,7 +159,7 @@ def ablation(Xtr_all, ytr_all, Xte, yte, n: int, m: int, params: dict, seed: int
     return score(yte, fs.predict(Xte.astype(np.float32) / 255.0))
 
 
-def plot_learning_curve(rows) -> None:
+def plot_learning_curve(rows, tag=None) -> None:
     fig, ax = plt.subplots(figsize=(5.2, 3.4), layout="constrained")
     ns = [r["n"] for r in rows]
     for key, label, color in [
@@ -181,11 +181,11 @@ def plot_learning_curve(rows) -> None:
     ax.set_ylabel("Test accuracy (95% CI)")
     ax.set_title("Fashion-MNIST: accuracy as the training set grows")
     ax.legend(frameon=False)
-    fig.savefig(data.FIGURE_DIR / "learning_curve.png", dpi=160)
+    fig.savefig(data.FIGURE_DIR / f"learning_curve{suffix(tag)}.png", dpi=160)
     plt.close(fig)
 
 
-def plot_times(rows) -> None:
+def plot_times(rows, tag=None) -> None:
     fig, ax = plt.subplots(figsize=(5.2, 3.2), layout="constrained")
     for key, label, color in [
         ("lssvm", "Fixed-size LS-SVM", "#4C78A8"),
@@ -204,11 +204,11 @@ def plot_times(rows) -> None:
     ax.set_ylabel("Training time (s)")
     ax.set_title("Training time, without tuning")
     ax.legend(frameon=False)
-    fig.savefig(data.FIGURE_DIR / "time_vs_size.png", dpi=160)
+    fig.savefig(data.FIGURE_DIR / f"time_vs_size{suffix(tag)}.png", dpi=160)
     plt.close(fig)
 
 
-def plot_confusions(n, preds) -> None:
+def plot_confusions(n, preds, tag=None) -> None:
     keys = [k for k in ("lssvm", "cnn") if k in preds]
     fig, axes = plt.subplots(1, len(keys), figsize=(4.6 * len(keys), 4.2), layout="constrained", squeeze=False)
     names = {"lssvm": "Fixed-size LS-SVM", "cnn": "CNN"}
@@ -233,7 +233,7 @@ def plot_confusions(n, preds) -> None:
         ax.set_xlabel("Predicted")
         ax.set_ylabel("True")
     fig.suptitle(f"Confusion matrices, {n:,} training images (rows sum to 100%)", fontsize=9)
-    fig.savefig(data.FIGURE_DIR / f"confusion_{n}.png", dpi=160)
+    fig.savefig(data.FIGURE_DIR / f"confusion_{n}{suffix(tag)}.png", dpi=160)
     plt.close(fig)
 
 
@@ -241,7 +241,11 @@ def pct(x):
     return f"{100 * x:.1f}%"
 
 
-def write_markdown(res: dict) -> str:
+def suffix(tag: str | None) -> str:
+    return f"_{tag}" if tag else ""
+
+
+def write_markdown(res: dict, tag: str | None = None) -> str:
     rows = res["sizes"]
     lines = [
         "# Part 2: fixed-size LS-SVM vs CNN on Fashion-MNIST",
@@ -283,7 +287,7 @@ def write_markdown(res: dict) -> str:
     if rows and "cnn" in rows[-1]:
         lines.append(f"CNN trained on {rows[-1]['cnn']['device']}.")
     text = "\n".join(lines) + "\n"
-    (data.REPORT_DIR / "compare.md").write_text(text, encoding="utf-8")
+    (data.REPORT_DIR / f"compare{suffix(tag)}.md").write_text(text, encoding="utf-8")
     return text
 
 
@@ -296,6 +300,7 @@ def run(
     loader=data.fashion_mnist,
     with_cnn: bool = True,
     do_ablation: bool = True,
+    tag: str | None = None,
 ) -> dict:
     Xtr, Xte, ytr, yte = loader()
     data.FIGURE_DIR.mkdir(parents=True, exist_ok=True)
@@ -304,7 +309,7 @@ def run(
         r, preds = run_size(min(n, len(ytr)), Xtr, ytr, Xte, yte, m, epochs, seed, dev, with_cnn)
         rows.append(r)
         last = (r["n"], preds)
-        np.savez_compressed(data.REPORT_DIR / f"preds_{r['n']}.npz", **preds)
+        np.savez_compressed(data.REPORT_DIR / f"preds_{r['n']}{suffix(tag)}.npz", **preds)
     res = {"m": m, "n_test": int(len(yte)), "sizes": rows}
     if do_ablation:
         top = rows[-1]
@@ -313,11 +318,12 @@ def run(
             "entropy": top["lssvm"]["accuracy"],
             "random": ablation(Xtr, ytr, Xte, yte, top["n"], m, top["lssvm"], seed),
         }
-    plot_learning_curve(rows)
-    plot_times(rows)
-    plot_confusions(*last)
-    (data.REPORT_DIR / "compare.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
-    print("\n" + write_markdown(res))
+    if len(rows) > 1:
+        plot_learning_curve(rows, tag)
+        plot_times(rows, tag)
+    plot_confusions(*last, tag=tag)
+    (data.REPORT_DIR / f"compare{suffix(tag)}.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+    print("\n" + write_markdown(res, tag))
     return res
 
 
@@ -328,8 +334,10 @@ def main(argv=None) -> None:
     p.add_argument("--epochs", type=int, default=15, help="CNN epochs at 20,000 images (more for smaller sets)")
     p.add_argument("--device", default=None, help="cuda or cpu (default: cuda if available)")
     p.add_argument("--no-cnn", action="store_true", help="LS-SVM only")
+    p.add_argument("--no-ablation", action="store_true", help="skip the random-prototype comparison")
+    p.add_argument("--tag", default=None, help="save as compare_<tag>.md etc., next to the main results")
     a = p.parse_args(argv)
-    run(a.sizes, a.m, a.epochs, dev=a.device, with_cnn=not a.no_cnn)
+    run(a.sizes, a.m, a.epochs, dev=a.device, with_cnn=not a.no_cnn, do_ablation=not a.no_ablation, tag=a.tag)
 
 
 if __name__ == "__main__":

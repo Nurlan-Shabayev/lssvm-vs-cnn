@@ -10,6 +10,7 @@ Least-squares support vector machines written from scratch in NumPy, then put ag
 
 - **Part 1, small tabular data.** LS-SVM with linear, polynomial and RBF kernels on breast cancer and diabetes data. It compares three ways to estimate the error when tuning (random split, 10-fold cross-validation, exact leave-one-out) and two ways to search (grid, simplex).
 - **Part 2, images.** A fixed-size LS-SVM, which scales to 60,000 images, against a CNN, trained on 1,000 to 60,000 images.
+- **Part 3, noisy images.** Kernel PCA written from scratch rebuilds noisy clothing images, against plain PCA. Then both classifiers try to recognise the noisy and the rebuilt images.
 
 ## Results
 
@@ -42,6 +43,10 @@ Test accuracy on the 10,000 official test images, with 95% bootstrap intervals. 
 | Prediction, per 1,000 images | 53 ms | 23 ms |
 | Model size | 6.4 MB | 1.9 MB |
 
+### Part 3: rebuilding noisy images
+
+_Results to come._
+
 ### Part 1: small tabular data
 
 Test accuracy (AUC in brackets), 70/30 split.
@@ -61,7 +66,7 @@ Test accuracy (AUC in brackets), 70/30 split.
 
 ![Tuning heatmaps, breast cancer](reports/figures/heatmap_breast.png)
 
-Full numbers: [`reports/compare.md`](reports/compare.md), [`reports/small.md`](reports/small.md).
+Full numbers: [`reports/compare.md`](reports/compare.md), [`reports/denoise.md`](reports/denoise.md), [`reports/small.md`](reports/small.md).
 
 ## How it works
 
@@ -87,6 +92,8 @@ After training, the projection and weights are folded into one matrix, so the mo
 
 **CNN.** Two convolution blocks (32 and 64 channels) and a 128-unit layer, about 0.4 M parameters, trained with AdamW and a one-cycle schedule. It uses the GPU when there is one.
 
+**Kernel PCA denoising.** `lssvm.kpca` centres the kernel matrix of 2,000 clean training images and keeps its top eigenvectors. A noisy image is projected onto the first q of them, which keeps the main patterns and drops most of the noise. The projection lives in feature space, so it has to be turned back into an image: the pre-image is found with the fixed-point iteration of Mika et al., which is a weighted average of training images, repeated until it settles. Plain PCA does the same with a linear projection. The number of components and the kernel width are chosen on separate validation images for each noise level, and the test images are only used for the final scores.
+
 **A fair comparison.** For each training size, both models see exactly the same images: 90% to fit and 10% to choose settings (γ and σ² for the LS-SVM, the best epoch for the CNN). Both are scored on the official 10,000 test images, with 95% bootstrap intervals and an exact McNemar test on the same test images. Up to 5,000 images the exact LS-SVM runs too, to show what the fixed-size version gives up. A second fixed-size run with random prototypes shows what the entropy selection adds.
 
 ## Design choices
@@ -109,6 +116,8 @@ pip install -e ".[dev]"            # PyTorch too: pip install torch (with CUDA i
 python -m lssvm.small              # Part 1, about a minute
 python -m lssvm.compare            # Part 2, downloads Fashion-MNIST (about 30 MB) the first time
 python -m lssvm.compare --sizes 1000 5000    # a quicker Part 2
+python -m lssvm.denoise            # Part 3
+python -m lssvm.compare --sizes 60000 --m 5000 --tag m5000 --no-ablation   # Part 2 with 5,000 prototypes
 ```
 
 Reports go to `reports/` and figures to `reports/figures/`. Tests run offline on small fake data: `pytest -q`.
@@ -125,6 +134,8 @@ src/lssvm/
   data.py        breast cancer, Pima diabetes, Fashion-MNIST
   small.py       Part 1 experiments
   compare.py     Part 2 experiments
+  kpca.py        linear PCA and kernel PCA denoising, fixed-point pre-image
+  denoise.py     Part 3 experiments
 tests/           unit tests and end-to-end runs on fake data
 ```
 
@@ -140,6 +151,8 @@ The tabular sets are split 70/30 with a fixed seed and standardised on the train
 
 - J. A. K. Suykens and J. Vandewalle, Least squares support vector machine classifiers, *Neural Processing Letters*, 1999.
 - J. A. K. Suykens, T. Van Gestel, J. De Brabanter, B. De Moor and J. Vandewalle, *Least Squares Support Vector Machines*, World Scientific, 2002 (fixed-size LS-SVM and entropy-based prototype selection).
+- B. Schölkopf, A. Smola and K.-R. Müller, Nonlinear component analysis as a kernel eigenvalue problem, *Neural Computation*, 1998.
+- S. Mika, B. Schölkopf, A. Smola, K.-R. Müller, M. Scholz and G. Rätsch, Kernel PCA and de-noising in feature spaces, *NeurIPS*, 1999.
 - C. K. I. Williams and M. Seeger, Using the Nyström method to speed up kernel machines, *NeurIPS*, 2001.
 - G. C. Cawley and N. L. C. Talbot, Fast exact leave-one-out cross-validation of sparse least-squares support vector machines, *Neural Networks*, 2004.
 - H. Xiao, K. Rasul and R. Vollgraf, Fashion-MNIST: a novel image dataset for benchmarking machine learning algorithms, 2017.

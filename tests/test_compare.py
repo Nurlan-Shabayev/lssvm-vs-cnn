@@ -69,3 +69,13 @@ def test_comparison_end_to_end(root, monkeypatch):
         assert (root / "reports" / "figures" / f).exists()
     assert (root / "reports" / "preds_600.npz").exists()
     assert "Fixed-size LS-SVM" in (root / "reports" / "compare.md").read_text()
+
+
+def test_tagged_run_sits_next_to_the_main_one(root, monkeypatch):
+    monkeypatch.setattr(compare, "MAX_EPOCHS", 2)
+    compare.run(
+        sizes=[300], m=60, epochs=1, dev="cpu", loader=fake_fashion, with_cnn=False, do_ablation=False, tag="m60"
+    )
+    assert (root / "reports" / "compare_m60.md").exists()
+    assert (root / "reports" / "figures" / "confusion_300_m60.png").exists()
+    assert not (root / "reports" / "compare.md").exists()
