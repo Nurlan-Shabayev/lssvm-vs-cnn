@@ -11,7 +11,57 @@ Least-squares support vector machines written from scratch in NumPy, then put ag
 - **Part 1, small tabular data.** LS-SVM with linear, polynomial and RBF kernels on breast cancer and diabetes data. It compares three ways to estimate the error when tuning (random split, 10-fold cross-validation, exact leave-one-out) and two ways to search (grid, simplex).
 - **Part 2, images.** A fixed-size LS-SVM, which scales to 60,000 images, against a CNN, trained on 1,000 to 60,000 images.
 
-<!-- RESULTS: filled in from reports/small.md and reports/compare.md after the first full run -->
+## Results
+
+### Part 2: Fashion-MNIST
+
+Test accuracy on the 10,000 official test images, with 95% bootstrap intervals. The CNN trained on a laptop RTX 3050.
+
+| Training images | Fixed-size LS-SVM | Exact LS-SVM | CNN |
+|---|---|---|---|
+| 1,000 | 81.1% (80.4 to 81.9) | 81.1% (80.4 to 81.9) | **84.1%** (83.4 to 84.8) |
+| 5,000 | 84.6% (83.9 to 85.3) | 85.2% (84.5 to 85.9) | **88.9%** (88.2 to 89.5) |
+| 20,000 | 85.9% (85.2 to 86.6) | | **92.0%** (91.5 to 92.5) |
+| 60,000 | 86.5% (85.9 to 87.2) | | **93.6%** (93.1 to 94.1) |
+
+![Learning curve](reports/figures/learning_curve.png)
+
+- **The CNN wins at every size, and the gap grows with the data**: 3 points at 1,000 images, 7 points at 60,000. Every difference is significant (exact McNemar test, p < 0.001).
+- **The LS-SVM levels off.** From 5,000 to 60,000 images it gains only 2 points. With 2,000 prototypes on raw pixels, it cannot use the extra data the way the CNN's learned filters can.
+- **Fixed-size costs little accuracy.** At 5,000 images it is 0.6 points below the exact LS-SVM.
+- **It only pays off in time on large sets.** Up to 5,000 images the exact LS-SVM trains faster (1.1 s against 17 s, most of it spent choosing prototypes). At 60,000 images, where the exact model would need a 29 GB matrix, the fixed-size one trains in 34 s against 62 s for the CNN.
+- **The CNN is smaller and faster at prediction**: 1.9 MB against 6.4 MB, and 23 ms against 53 ms per 1,000 images.
+- **Entropy-chosen prototypes did not beat random ones** here: 86.5% against 87.2%, with overlapping intervals. Maximising Rényi entropy spreads the prototypes out, which covers the pixel space but does not follow the classes.
+- **Both models find shirts hardest.** The LS-SVM gets 61% of them right and the CNN 79%. Both mix them up with T-shirts, pullovers and coats.
+
+![Confusion matrices](reports/figures/confusion_60000.png)
+
+| 60,000 images | Fixed-size LS-SVM | CNN |
+|---|---|---|
+| Training time | 34 s (+ 28 s tuning) | 62 s |
+| Prediction, per 1,000 images | 53 ms | 23 ms |
+| Model size | 6.4 MB | 1.9 MB |
+
+### Part 1: small tabular data
+
+Test accuracy (AUC in brackets), 70/30 split.
+
+| Model | Breast cancer (171 test patients) | Diabetes (231 test patients) |
+|---|---|---|
+| LS-SVM, linear | 0.942 (0.992) | 0.740 (0.839) |
+| LS-SVM, polynomial | 0.930 (0.981) | 0.745 (0.815) |
+| LS-SVM, RBF | 0.953 (0.996) | 0.740 (0.829) |
+| scikit-learn SVC, RBF | 0.959 (0.996) | 0.740 (0.835) |
+| Logistic regression | **0.982** (0.997) | 0.745 (0.838) |
+
+- **The from-scratch LS-SVM matches scikit-learn's SVM** within one test patient on both datasets.
+- **Kernels barely matter here.** On diabetes every model lands near 74%, so a linear model is enough. On breast cancer, logistic regression is best. The test sets are small, so a one or two point gap is two or three patients.
+- **Exact leave-one-out is the cheapest honest estimate.** Over the same 99 settings it took 0.9 s on breast cancer and 2.1 s on diabetes, against 4.9 s and 10.5 s for 10-fold CV, and chose the same or a better setting.
+- **Simplex needs about a third of the fits.** It tried 28 and 31 settings against 99 for the grid, and reached a lower CV error on both datasets.
+
+![Tuning heatmaps, breast cancer](reports/figures/heatmap_breast.png)
+
+Full numbers: [`reports/compare.md`](reports/compare.md), [`reports/small.md`](reports/small.md).
 
 ## How it works
 
@@ -93,6 +143,13 @@ The tabular sets are split 70/30 with a fixed seed and standardised on the train
 - C. K. I. Williams and M. Seeger, Using the Nyström method to speed up kernel machines, *NeurIPS*, 2001.
 - G. C. Cawley and N. L. C. Talbot, Fast exact leave-one-out cross-validation of sparse least-squares support vector machines, *Neural Networks*, 2004.
 - H. Xiao, K. Rasul and R. Vollgraf, Fashion-MNIST: a novel image dataset for benchmarking machine learning algorithms, 2017.
+
+## Limitations
+
+- The LS-SVM works on raw pixels. Features like HOG, or a CNN's own features, would help it a lot, but then it would no longer be a comparison of the two approaches as they are.
+- One run per setting. The CNN's result changes a little with the seed, and the intervals only cover the test set, not training.
+- The tuning grid for the image part is small (3 values of γ and 3 of σ²) to keep the run under half an hour.
+- The tabular test sets are small (171 and 231 patients), so their differences are within a few patients.
 
 ## License
 

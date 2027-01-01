@@ -1,0 +1,166 @@
+{
+  "breast": {
+    "n_train": 398,
+    "n_test": 171,
+    "features": 30,
+    "kernels": {
+      "linear": {
+        "params": {
+          "gamma": 3.1622776601683795
+        },
+        "test_accuracy": 0.9415204678362573,
+        "test_auc": 0.9921144859813085,
+        "seconds": 0.32
+      },
+      "poly": {
+        "params": {
+          "gamma": 0.1,
+          "degree": 2
+        },
+        "test_accuracy": 0.9298245614035088,
+        "test_auc": 0.9808703271028038,
+        "seconds": 0.96
+      },
+      "rbf": {
+        "params": {
+          "gamma": 1000.0,
+          "sig2": 415.8259046003873
+        },
+        "test_accuracy": 0.9532163742690059,
+        "test_auc": 0.9959112149532711,
+        "seconds": 4.89
+      }
+    },
+    "strategies": {
+      "split": {
+        "gamma": 1000.0,
+        "sig2": 415.8259046003873,
+        "estimated_error": 0.025,
+        "test_accuracy": 0.9532163742690059,
+        "seconds": 0.34
+      },
+      "kfold": {
+        "gamma": 1000.0,
+        "sig2": 415.8259046003873,
+        "estimated_error": 0.022756410256410255,
+        "test_accuracy": 0.9532163742690059,
+        "seconds": 4.88
+      },
+      "loo": {
+        "gamma": 316.22776601683796,
+        "sig2": 415.8259046003873,
+        "estimated_error": 0.022613065326633167,
+        "test_accuracy": 0.9707602339181286,
+        "seconds": 0.93
+      }
+    },
+    "search": {
+      "grid": {
+        "evaluations": 99,
+        "cv_error": 0.022756410256410255,
+        "seconds": 4.88,
+        "test_accuracy": 0.9532163742690059
+      },
+      "simplex": {
+        "evaluations": 28,
+        "cv_error": 0.020192307692307693,
+        "seconds": 1.26,
+        "test_accuracy": 0.9824561403508771,
+        "gamma": 6.807117459434611,
+        "sig2": 131.12080595514828
+      }
+    },
+    "references": {
+      "sklearn SVC (RBF)": {
+        "test_accuracy": 0.9590643274853801,
+        "test_auc": 0.9956191588785046
+      },
+      "logistic regression": {
+        "test_accuracy": 0.9824561403508771,
+        "test_auc": 0.9973714953271028
+      }
+    }
+  },
+  "diabetes": {
+    "n_train": 537,
+    "n_test": 231,
+    "features": 8,
+    "kernels": {
+      "linear": {
+        "params": {
+          "gamma": 1000.0
+        },
+        "test_accuracy": 0.7402597402597403,
+        "test_auc": 0.8387654320987654,
+        "seconds": 0.77
+      },
+      "poly": {
+        "params": {
+          "gamma": 0.03162277660168379,
+          "degree": 2
+        },
+        "test_accuracy": 0.7445887445887446,
+        "test_auc": 0.8149794238683128,
+        "seconds": 2.11
+      },
+      "rbf": {
+        "params": {
+          "gamma": 1.0,
+          "sig2": 13.252544892554056
+        },
+        "test_accuracy": 0.7402597402597403,
+        "test_auc": 0.8293004115226337,
+        "seconds": 10.51
+      }
+    },
+    "strategies": {
+      "split": {
+        "gamma": 316.22776601683796,
+        "sig2": 1325.2544892554056,
+        "estimated_error": 0.20987654320987653,
+        "test_accuracy": 0.7489177489177489,
+        "seconds": 0.8
+      },
+      "kfold": {
+        "gamma": 1.0,
+        "sig2": 13.252544892554056,
+        "estimated_error": 0.21387141858839973,
+        "test_accuracy": 0.7402597402597403,
+        "seconds": 10.49
+      },
+      "loo": {
+        "gamma": 1.0,
+        "sig2": 13.252544892554056,
+        "estimated_error": 0.2122905027932961,
+        "test_accuracy": 0.7402597402597403,
+        "seconds": 2.07
+      }
+    },
+    "search": {
+      "grid": {
+        "evaluations": 99,
+        "cv_error": 0.21387141858839973,
+        "seconds": 10.49,
+        "test_accuracy": 0.7402597402597403
+      },
+      "simplex": {
+        "evaluations": 31,
+        "cv_error": 0.20635918937805728,
+        "seconds": 3.55,
+        "test_accuracy": 0.7445887445887446,
+        "gamma": 0.5198074237195254,
+        "sig2": 8.109033310946861
+      }
+    },
+    "references": {
+      "sklearn SVC (RBF)": {
+        "test_accuracy": 0.7402597402597403,
+        "test_auc": 0.8345679012345679
+      },
+      "logistic regression": {
+        "test_accuracy": 0.7445887445887446,
+        "test_auc": 0.8382716049382716
+      }
+    }
+  }
+}
