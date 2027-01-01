@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -58,6 +59,10 @@ def fashion_mnist():
         np.savez_compressed(cache, X=d.data.astype(np.uint8), y=d.target.astype(np.int64))
     z = np.load(cache)
     X, y = z["X"], z["y"]
+    if not np.all(np.bincount(y[60000:], minlength=10) == 1000):
+        warnings.warn(
+            "The last 10,000 images are not 1,000 per class, so this may not be the official test split.", stacklevel=2
+        )
     return X[:60000], X[60000:], y[:60000], y[60000:]
 
 
